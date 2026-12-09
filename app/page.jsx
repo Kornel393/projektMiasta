@@ -12,7 +12,9 @@ async function api(url, body) {
     headers: { 'Content-Type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
   });
-  const data = await res.json();
+  const text = await res.text();
+  if (!text) throw new Error('Serwer zwrócił błąd (sprawdź terminal), status ' + res.status);
+  const data = JSON.parse(text);
   if (!res.ok) throw new Error(data.error);
   return data;
 }
@@ -31,10 +33,12 @@ export default function Home() {
 
   // Pobieramy ranking, gdy pokazujemy ekran startowy lub końcowy
   useEffect(() => {
-    if (screen !== 'game') {
-      api('/api/ranking').then(setRanking);
-    }
-  }, [screen]);
+  if (screen !== 'game') {
+    api('/api/ranking')
+      .then(setRanking)
+      .catch((e) => setError(e.message));
+  }
+}, [screen]);
 
   async function startGame() {
     try {
